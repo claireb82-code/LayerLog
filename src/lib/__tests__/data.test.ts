@@ -70,3 +70,20 @@ describe("itemHistory", () => {
     expect(h.base[0].count).toBe(10);
   });
 });
+
+import { createSessionToken, passcodeMatches, verifySessionToken } from "../auth/session";
+
+describe("session tokens", () => {
+  it("round-trips and rejects tampering, wrong secrets and expiry", async () => {
+    const { token } = await createSessionToken("s3cret", 1_000);
+    expect(await verifySessionToken(token, "s3cret", 2_000)).toBe(true);
+    expect(await verifySessionToken(token, "other", 2_000)).toBe(false);
+    expect(await verifySessionToken(token.replace(/^v1\.\d/, "v1.9"), "s3cret", 2_000)).toBe(false);
+    expect(await verifySessionToken(token, "s3cret", 1_000 + 91 * 86_400_000)).toBe(false);
+    expect(await verifySessionToken(undefined, "s3cret")).toBe(false);
+  });
+  it("checks passcodes", async () => {
+    expect(await passcodeMatches("powder", "powder")).toBe(true);
+    expect(await passcodeMatches("powde", "powder")).toBe(false);
+  });
+});
