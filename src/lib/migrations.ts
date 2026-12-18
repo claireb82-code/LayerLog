@@ -15,6 +15,7 @@ import {
   type LogEntry,
   type Resort,
   type Settings,
+  type User,
 } from "./types";
 
 type Doc = Record<string, unknown>;
@@ -44,10 +45,13 @@ const entrySteps: Record<number, Step> = {
       schemaVersion: 1,
     };
   },
+  // v2: accounts. Entries gain an owner; legacy ones stay unassigned until claimed.
+  1: (d) => ({ ...d, userId: typeof d.userId === "string" ? d.userId : "", schemaVersion: 2 }),
 };
 
 const resortSteps: Record<number, Step> = {
   0: (d) => ({ ...d, elevationM: d.elevationM ?? d.elevation ?? 0, schemaVersion: 1 }),
+  1: (d) => ({ ...d, schemaVersion: 2 }),
 };
 
 const settingsSteps: Record<number, Step> = {
@@ -61,6 +65,13 @@ const settingsSteps: Record<number, Step> = {
     },
     schemaVersion: 1,
   }),
+  1: (d) => ({ ...d, schemaVersion: 2 }),
+};
+
+const userSteps: Record<number, Step> = {
+  // Users were introduced in v2; tolerate hand-written docs without a version.
+  0: (d) => ({ ...d, sessionEpoch: typeof d.sessionEpoch === "number" ? d.sessionEpoch : 0, schemaVersion: 2 }),
+  1: (d) => ({ ...d, sessionEpoch: typeof d.sessionEpoch === "number" ? d.sessionEpoch : 0, schemaVersion: 2 }),
 };
 
 function run(doc: Doc, steps: Record<number, Step>): { doc: Doc; changed: boolean } {
@@ -87,6 +98,10 @@ export const migrateEntry = (d: Doc) => {
 export const migrateResort = (d: Doc) => {
   const r = run(d, resortSteps);
   return { resort: r.doc as unknown as Resort, changed: r.changed };
+};
+export const migrateUser = (d: Doc) => {
+  const r = run(d, userSteps);
+  return { user: r.doc as unknown as User, changed: r.changed };
 };
 export const migrateSettings = (d: Doc) => {
   const r = run(d, settingsSteps);

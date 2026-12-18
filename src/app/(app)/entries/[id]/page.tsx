@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth/server";
 import { notFound } from "next/navigation";
 import { Card, ComfortBadge, LinkButton, PageHeader } from "@/components/ui";
 import { HourlyTable, WeatherCard } from "@/components/WeatherCard";
@@ -15,7 +16,8 @@ export default async function EntryPage({
 }) {
   const { id } = await params;
   const { weather: weatherFlag } = await searchParams;
-  const e = await getEntry(id);
+  const me = await requireUser();
+  const e = await getEntry(me.id, id);
   if (!e) notFound();
   const phases = Object.entries(e.phaseNotes).filter(([, v]) => v);
   const phaseLabel: Record<string, string> = { start: "Start of day", midday: "Midday", descent: "Descent", liftQueues: "Lift queues", uphill: "Uphill" };

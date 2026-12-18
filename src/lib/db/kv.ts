@@ -15,6 +15,10 @@ export interface KV {
   sadd(key: string, member: string): Promise<void>;
   srem(key: string, member: string): Promise<void>;
   smembers(key: string): Promise<string[]>;
+  /** Increment a counter, setting its expiry when first created. Returns the new value. */
+  incr(key: string, ttlSeconds: number): Promise<number>;
+  /** Set only if the key does not exist. Returns true if it was set. */
+  setnx(key: string, value: string): Promise<boolean>;
 }
 
 export class StorageError extends Error {
@@ -37,6 +41,12 @@ function upstashKV(url: string, token: string): KV {
     sadd: async (k, m) => void (await r.sadd(k, m)),
     srem: async (k, m) => void (await r.srem(k, m)),
     smembers: async (k) => (await r.smembers<string[]>(k)).map(String),
+    incr: async (k, ttl) => {
+      const n = await r.incr(k);
+      if (n === 1) await r.expire(k, ttl);
+      return n;
+    },
+    setnx: async (k, v) => (await r.set(k, v, { nx: true })) === "OK",
   };
 }
 
@@ -99,6 +109,23 @@ export function fileKV(file: string): KV {
       }),
     srem: (k, m) => write((db) => void (db.sets[k] = (db.sets[k] ?? []).filter((x) => x !== m))),
     smembers: (k) => read((db) => [...(db.sets[k] ?? [])]),
+    // Dev store: counters never expire (fine for local use).
+    incr: (k) => {
+      let out = 0;
+      return write((db) => {
+        out = Number(db.strings[k] ?? 0) + 1;
+        db.strings[k] = String(out);
+      }).then(() => out);
+    },
+    setnx: (k, v) => {
+      let ok = false;
+      return write((db) => {
+        if (db.strings[k] === undefined) {
+          db.strings[k] = v;
+          ok = true;
+        }
+      }).then(() => ok);
+    },
   };
 }
 

@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth/server";
 import { FilterBar } from "@/components/FilterBar";
 import { ComfortLegend, WarmthScatter, type Point } from "@/components/InsightsCharts";
 import { Card, ComfortBadge, LinkButton, PageHeader } from "@/components/ui";
@@ -23,7 +24,8 @@ function toPoints(entries: LogEntry[]): Point[] {
 
 export default async function InsightsPage({ searchParams }: { searchParams: Promise<{ resort?: string }> }) {
   const sp = await searchParams;
-  const [all, resorts, settings] = await Promise.all([listEntries(), listResorts(), getSettings()]);
+  const me = await requireUser();
+  const [all, resorts, settings] = await Promise.all([listEntries(me.id), listResorts(), getSettings(me.id)]);
   const entries = applyFilter(all, { resort: sp.resort });
   return (
     <>

@@ -1,15 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
+import { SESSION_COOKIE, sessionSecret, verifySessionToken } from "@/lib/auth/session";
 
+/** Optimistic check: a validly signed, unexpired cookie. The server re-checks the user in Redis. */
 export async function proxy(request: NextRequest) {
-  // No passcode configured: the app is deliberately open.
-  if (!process.env.APP_PASSCODE) {
-    if (request.nextUrl.pathname === "/login") return NextResponse.redirect(new URL("/log", request.url));
-    return NextResponse.next();
-  }
-  const secret = process.env.SESSION_SECRET || process.env.APP_PASSCODE;
-  const ok = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, secret);
-  if (ok) return NextResponse.next();
+  const claims = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value, sessionSecret());
+  if (claims) return NextResponse.next();
   if (request.nextUrl.pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
@@ -20,5 +15,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest).*)"],
+  matcher: ["/((?!login|signup|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest).*)"],
 };

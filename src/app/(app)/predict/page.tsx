@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireUser } from "@/lib/auth/server";
 import { Button, Card, ComfortBadge, PageHeader, cx } from "@/components/ui";
 import { WeatherCard } from "@/components/WeatherCard";
 import { getSettings, listEntries, listResorts } from "@/lib/db/repo";
@@ -13,7 +14,8 @@ type Search = { resort?: string; date?: string; activity?: string };
 
 export default async function PredictPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const [resorts, settings, entries] = await Promise.all([listResorts(), getSettings(), listEntries()]);
+  const me = await requireUser();
+  const [resorts, settings, entries] = await Promise.all([listResorts(), getSettings(me.id), listEntries(me.id)]);
   const today = todayIn();
   const dates = Array.from({ length: 8 }, (_, i) => addDays(today, i));
   const resortId = sp.resort && resorts.some((r) => r.id === sp.resort) ? sp.resort : (entries[0]?.resortId ?? resorts[0]?.id);

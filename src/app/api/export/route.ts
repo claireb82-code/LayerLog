@@ -1,13 +1,14 @@
-import { isAuthenticated } from "@/lib/auth/server";
+import { getCurrentUser } from "@/lib/auth/server";
 import { getSettings, listEntries, listResorts } from "@/lib/db/repo";
 import { entriesToCsv } from "@/lib/export";
 import { CURRENT_SCHEMA_VERSION } from "@/lib/types";
 
 export async function GET(request: Request) {
-  if (!(await isAuthenticated())) return Response.json({ error: "Not signed in" }, { status: 401 });
+  const me = await getCurrentUser();
+  if (!me) return Response.json({ error: "Not signed in" }, { status: 401 });
   const format = new URL(request.url).searchParams.get("format") === "csv" ? "csv" : "json";
   try {
-    const [entries, resorts, settings] = await Promise.all([listEntries(), listResorts(), getSettings()]);
+    const [entries, resorts, settings] = await Promise.all([listEntries(me.id), listResorts(), getSettings(me.id)]);
     const stamp = new Date().toISOString().slice(0, 10);
     if (format === "csv") {
       return new Response(entriesToCsv([...entries].reverse()), {
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
         },
       });
     }
-    const body = { exportedAt: new Date().toISOString(), schemaVersion: CURRENT_SCHEMA_VERSION, settings, resorts, entries };
+    const body = { exportedAt: new Date().toISOString(), schemaVersion: CURRENT_SCHEMA_VERSION, user: { email: me.email, name: me.name }, settings, resorts, entries };
     return new Response(JSON.stringify(body, null, 2), {
       headers: {
         "content-type": "application/json; charset=utf-8",

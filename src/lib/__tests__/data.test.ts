@@ -19,7 +19,7 @@ describe("warmthScore", () => {
 });
 
 describe("migrations", () => {
-  it("upgrades a v0 entry", () => {
+  it("upgrades a v0 entry to an unowned current entry", () => {
     const { entry, changed } = migrateEntry({ id: "a", date: "2025-01-01", clothing: { base: "merino" }, comfort: "just_right" });
     expect(changed).toBe(true);
     expect(entry.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
@@ -27,6 +27,10 @@ describe("migrations", () => {
     expect(entry.clothing.base).toEqual([{ item: "merino", warmth: "medium" }]);
     expect(entry.clothing.mid).toEqual([]);
     expect(entry.weather.status).toBe("pending");
+    expect(entry.userId).toBe("");
+  });
+  it("keeps the owner when upgrading v1 entries that already have one", () => {
+    expect(migrateEntry({ schemaVersion: 1, id: "a", userId: "u1" }).entry.userId).toBe("u1");
   });
   it("leaves current docs untouched", () => {
     const doc = { schemaVersion: CURRENT_SCHEMA_VERSION, id: "x" };
@@ -71,20 +75,35 @@ describe("itemHistory", () => {
   });
 });
 
-import { createSessionToken, passcodeMatches, verifySessionToken } from "../auth/session";
+import { createSessionToken, secretMatches, verifySessionToken } from "../auth/session";
+import { hashPassword, verifyPassword } from "../auth/password";
 
 describe("session tokens", () => {
-  it("round-trips and rejects tampering, wrong secrets and expiry", async () => {
-    const { token } = await createSessionToken("s3cret", 1_000);
-    expect(await verifySessionToken(token, "s3cret", 2_000)).toBe(true);
-    expect(await verifySessionToken(token, "other", 2_000)).toBe(false);
-    expect(await verifySessionToken(token.replace(/^v1\.\d/, "v1.9"), "s3cret", 2_000)).toBe(false);
-    expect(await verifySessionToken(token, "s3cret", 1_000 + 91 * 86_400_000)).toBe(false);
-    expect(await verifySessionToken(undefined, "s3cret")).toBe(false);
+  it("round-trips user and epoch, and rejects tampering, wrong secrets and expiry", async () => {
+    const { token } = await createSessionToken("s3cret", "abc123", 4, 1_000);
+    expect(await verifySessionToken(token, "s3cret", 2_000)).toEqual({ userId: "abc123", epoch: 4, expires: 1_000 + 90 * 86_400_000 });
+    expect(await verifySessionToken(token, "other", 2_000)).toBeNull();
+    expect(await verifySessionToken(token.replace("abc123", "abc124"), "s3cret", 2_000)).toBeNull();
+    expect(await verifySessionToken(token.replace(".4.", ".5."), "s3cret", 2_000)).toBeNull();
+    expect(await verifySessionToken(token, "s3cret", 1_000 + 91 * 86_400_000)).toBeNull();
+    expect(await verifySessionToken(undefined, "s3cret")).toBeNull();
+    expect(await verifySessionToken(token, null)).toBeNull();
   });
-  it("checks passcodes", async () => {
-    expect(await passcodeMatches("powder", "powder")).toBe(true);
-    expect(await passcodeMatches("powde", "powder")).toBe(false);
+  it("compares secrets", async () => {
+    expect(await secretMatches("powder", "powder")).toBe(true);
+    expect(await secretMatches("powde", "powder")).toBe(false);
+  });
+});
+
+describe("passwords", () => {
+  it("hashes with a salt and verifies", async () => {
+    const a = await hashPassword("correct horse");
+    const b = await hashPassword("correct horse");
+    expect(a).not.toBe(b);
+    expect(a.startsWith("scrypt$")).toBe(true);
+    expect(await verifyPassword("correct horse", a)).toBe(true);
+    expect(await verifyPassword("wrong horse", a)).toBe(false);
+    expect(await verifyPassword("x", "garbage")).toBe(false);
   });
 });
 

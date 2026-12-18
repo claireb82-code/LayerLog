@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import { Nav } from "@/components/Nav";
-import { isAuthenticated } from "@/lib/auth/server";
+import { getCurrentUser } from "@/lib/auth/server";
 
-// Everything behind the passcode reads live data; never prerender.
+// Everything behind sign-in reads live data; never prerender.
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  // Second line of defence after the proxy.
-  if (!(await isAuthenticated())) redirect("/login");
+  // Second line of defence after the proxy (also catches signed-out or deleted users).
+  if (!(await getCurrentUser())) redirect("/login");
   return (
     <>
       <Nav />

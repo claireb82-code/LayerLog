@@ -83,7 +83,7 @@ export function MigrateButton({ outdated }: { outdated: number }) {
         onClick={() =>
           start(async () => {
             const r = await migrateAllAction();
-            setMsg(r.ok ? `Migrated ${r.entries} entries, ${r.resorts} resorts${r.settings ? ", settings" : ""}.` : r.error);
+            setMsg(r.ok ? `Migrated ${r.entries} entries, ${r.resorts} resorts, ${r.settings} settings, ${r.users} users.` : r.error);
             router.refresh();
           })
         }

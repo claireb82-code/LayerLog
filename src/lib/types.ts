@@ -1,4 +1,4 @@
-export const CURRENT_SCHEMA_VERSION = 1 as const;
+export const CURRENT_SCHEMA_VERSION = 2 as const;
 
 export const ACTIVITIES = ["piste", "touring"] as const;
 export type Activity = (typeof ACTIVITIES)[number];
@@ -164,9 +164,26 @@ export interface TouringDetails {
   changedLayers?: boolean;
 }
 
+export interface User {
+  schemaVersion: number;
+  id: string;
+  email: string;
+  name?: string;
+  passwordHash: string;
+  /** Bumped on password change/reset to sign out existing sessions. */
+  sessionEpoch: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** What the UI may see of a user. */
+export type PublicUser = Pick<User, "id" | "email" | "name">;
+
 export interface LogEntry {
   schemaVersion: number;
   id: string;
+  /** Owner. Empty only for legacy (pre-accounts) entries not yet assigned. */
+  userId: string;
   date: string;
   activity: Activity;
   resortId: string;

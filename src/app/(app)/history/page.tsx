@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireUser } from "@/lib/auth/server";
 import { FilterBar } from "@/components/FilterBar";
 import { COMFORT_COLOR, Card, ComfortBadge, LinkButton, PageHeader, cx } from "@/components/ui";
 import { listEntries, listResorts } from "@/lib/db/repo";
@@ -12,7 +13,8 @@ type Search = EntryFilter & { view?: string };
 
 export default async function HistoryPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const [entries, resorts] = await Promise.all([listEntries(), listResorts()]);
+  const me = await requireUser();
+  const [entries, resorts] = await Promise.all([listEntries(me.id), listResorts()]);
   const shown = applyFilter(entries, sp);
   const view = sp.view === "calendar" ? "calendar" : "list";
   const qs = (v: string) => {

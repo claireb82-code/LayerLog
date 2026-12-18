@@ -106,6 +106,7 @@ export function demoEntries(
   seed = 42,
   settings: Settings = DEFAULT_SETTINGS,
   today = new Date().toISOString().slice(0, 10),
+  userId = "demo-user",
 ): LogEntry[] {
   const rnd = mulberry32(seed);
   const out: LogEntry[] = [];
@@ -133,6 +134,7 @@ export function demoEntries(
     out.push({
       schemaVersion: CURRENT_SCHEMA_VERSION,
       id: `demo${String(i).padStart(3, "0")}${Math.floor(rnd() * 1e6).toString(36)}`,
+      userId,
       date,
       activity,
       resortId: resort.id,

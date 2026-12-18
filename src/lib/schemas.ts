@@ -107,3 +107,22 @@ export function formatZodError(err: z.ZodError): string {
     .map((i) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message))
     .join("; ");
 }
+
+const email = z.string().trim().toLowerCase().email("Enter a valid email").max(200);
+const password = z.string().min(8, "Use at least 8 characters").max(200);
+
+export const loginSchema = z.object({ email, password: z.string().min(1, "Enter your password").max(200) });
+
+export const signupSchema = z
+  .object({
+    name: z.string().trim().max(60).optional(),
+    email,
+    password,
+    confirm: z.string(),
+    invite: z.string().trim().min(1, "Enter the invite code"),
+  })
+  .refine((d) => d.password === d.confirm, { message: "Passwords don't match", path: ["confirm"] });
+
+export const changePasswordSchema = z
+  .object({ current: z.string().min(1, "Enter your current password"), password, confirm: z.string() })
+  .refine((d) => d.password === d.confirm, { message: "Passwords don't match", path: ["confirm"] });

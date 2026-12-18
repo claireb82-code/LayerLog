@@ -1,19 +1,23 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { authEnabled } from "@/lib/auth/session";
+import { AuthShell } from "@/components/AuthShell";
+import { getCurrentUser } from "@/lib/auth/server";
 import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Sign in · Layer Log" };
+export const dynamic = "force-dynamic";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  if (!authEnabled()) redirect("/log");
+  if (await getCurrentUser()) redirect("/log");
   const { next } = await searchParams;
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-sky-900 to-sky-700 px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h1 className="text-2xl font-semibold tracking-tight">Layer Log</h1>
-        <p className="mb-5 mt-1 text-sm text-slate-500">What to wear on the mountain.</p>
-        <LoginForm next={next ?? "/log"} />
-      </div>
-    </main>
+    <AuthShell title="Sign in" subtitle="What to wear on the mountain.">
+      <LoginForm next={next ?? "/log"} />
+      {process.env.INVITE_CODE && (
+        <p className="mt-5 text-center text-sm text-slate-600">
+          Got an invite code? <Link href="/signup" className="font-semibold text-sky-800 underline">Create an account</Link>
+        </p>
+      )}
+    </AuthShell>
   );
 }

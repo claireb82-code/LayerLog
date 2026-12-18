@@ -20,8 +20,8 @@ Next.js 16 (App Router) · TypeScript · Tailwind v4 · Upstash Redis · Open-Me
 
 | Variable | Required | What it is |
 | --- | --- | --- |
-| `APP_PASSCODE` | no | Shared passcode for a sign-in screen. **Leave unset for an open app**: anyone with the URL can view, edit and delete entries. Set it any time to lock the app. |
-| `SESSION_SECRET` | with a passcode | Random string used to sign the session cookie (e.g. `openssl rand -base64 32`). Falls back to `APP_PASSCODE`. Changing it signs everyone out. |
+| `SESSION_SECRET` | yes in production | Random string used to sign session cookies (e.g. `openssl rand -base64 32`). Changing it signs everyone out. |
+| `INVITE_CODE` | to allow sign-up | Code people must enter on the sign-up page. Leave unset to close sign-up (existing users can still sign in; you can still add users with the script). Change it any time. |
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | yes in production | Upstash Redis REST credentials. Added automatically when you connect Upstash through the Vercel Marketplace. `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` also work. |
 | `APP_TIMEZONE` | no | Timezone that decides what "today" is. Default `Europe/Zurich`. |
 | `LAYERLOG_FILE_STORE` | no | Path of a JSON file to use instead of Redis. Without Redis credentials, local dev uses `.data/dev-db.json` automatically. |
@@ -33,30 +33,51 @@ npm install
 ```
 
 ```bash
-cp .env.example .env.local   # optionally set APP_PASSCODE, and Upstash vars to use Redis locally
+cp .env.example .env.local   # set INVITE_CODE; add Upstash vars to use Redis locally
 ```
 
 ```bash
 npm run dev
 ```
 
-Open <http://localhost:3000> (sign in if you set a passcode). Without Upstash
-credentials the app stores data in `.data/dev-db.json`.
+Open <http://localhost:3000/signup>, create an account with your invite code, and
+you're in. Without Upstash credentials the app stores data in `.data/dev-db.json`.
+
+## Accounts
+
+Everyone has their own entries, warmth-score settings and predictions; the resort
+list is shared. People sign up at `/signup` with the `INVITE_CODE`.
+
+```bash
+npm run users -- list                          # who has an account
+```
+
+```bash
+npm run users -- add friend@example.com --name Sam   # create one, prints a temporary password
+```
+
+```bash
+npm run users -- reset-password friend@example.com   # forgot password: prints a temporary one, signs out all their devices
+```
+
+Users change their password in **Settings → Account**. Sign-in is limited to 8 failed
+attempts per email per 15 minutes. To run these against production, first pull the
+Vercel env vars (see below).
 
 ### Demo data
 
 Want to see the charts and predictions before you have real data?
 
 ```bash
-npm run seed -- --demo              # adds 10 fake entries (flagged as demo)
+npm run seed -- --demo --user you@example.com              # adds 10 fake entries (flagged as demo)
 ```
 
 ```bash
-npm run seed -- --demo --count 30   # more, to see Phase 2 learning kick in
+npm run seed -- --demo --user you@example.com --count 30   # more, to see Phase 2 learning kick in
 ```
 
 ```bash
-npm run seed -- --purge             # removes every demo entry, keeps real ones
+npm run seed -- --purge --user you@example.com             # removes that user's demo entries, keeps real ones
 ```
 
 Demo entries use synthetic weather (no network) and show a "demo" tag in the UI.
@@ -70,7 +91,8 @@ npm test
 ```
 
 Unit tests cover the prediction model, weather summarising and the Open-Meteo
-client (mocked), warmth scores, validation, migrations, session tokens and CSV export.
+client (mocked), warmth scores, validation, migrations, sessions and password hashing,
+per-user data separation (against the file store) and CSV export.
 
 ## Deploying to Vercel
 
@@ -78,8 +100,8 @@ client (mocked), warmth scores, validation, migrations, session tokens and CSV e
 2. In the Vercel project, go to **Storage → Marketplace → Upstash → Redis**, create a
    database and connect it to the project. This adds `KV_REST_API_URL` and
    `KV_REST_API_TOKEN` to all environments.
-3. Optional: to lock the app, add `APP_PASSCODE` and `SESSION_SECRET` in **Settings → Environment Variables**.
-4. Deploy. On first load the two Klosters resorts are created automatically.
+3. In **Settings → Environment Variables** add `SESSION_SECRET` and `INVITE_CODE`.
+4. Deploy, open `/signup` and create your account. The two Klosters resorts are created automatically.
 5. On your phone, open the site and use *Add to Home Screen* — it runs full-screen.
 
 To seed demo data into the deployed database, pull the env vars locally and run the seed:
@@ -89,7 +111,7 @@ npx vercel env pull .env.local
 ```
 
 ```bash
-npm run seed -- --demo
+npm run seed -- --demo --user you@example.com
 ```
 
 ## Weather
