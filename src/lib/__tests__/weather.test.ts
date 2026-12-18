@@ -68,3 +68,21 @@ describe("Open-Meteo client", () => {
     expect(w2.status).toBe("error");
   });
 });
+
+describe("archive failures", () => {
+  const ok = () => new Response(JSON.stringify({ hourly: syntheticHourly("2026-01-10", mulberry32(3), { meanTemp: -5, wind: 20, sunny: 1 }) }));
+  const limited = () => new Response(JSON.stringify({ error: true, reason: "Daily API request limit exceeded" }), { status: 429 });
+  it("falls back to the forecast API for recent-ish dates", async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(limited()).mockResolvedValueOnce(ok());
+    const w = await fetchDayWeather(resort, "2026-01-10", { startHour: 9, endHour: 16 }, { today: "2026-02-01", fetchImpl });
+    expect(w.status).toBe("ok");
+    expect(w.source).toBe("forecast");
+  });
+  it("reports the archive error for old dates", async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(limited());
+    const w = await fetchDayWeather(resort, "2025-01-10", { startHour: 9, endHour: 16 }, { today: "2026-02-01", fetchImpl });
+    expect(w.status).toBe("error");
+    expect(w.error).toMatch(/rate limit/);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});

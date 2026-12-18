@@ -12,6 +12,8 @@ const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 
 /** ERA5 archive data lags real time by ~5 days; use the forecast API for anything newer. */
 const ARCHIVE_LAG_DAYS = 6;
+/** The forecast API also serves past days, up to about three months back. */
+const FORECAST_PAST_DAYS = 90;
 
 export function daysBetween(fromIso: string, toIso: string): number {
   const a = Date.UTC(+fromIso.slice(0, 4), +fromIso.slice(5, 7) - 1, +fromIso.slice(8, 10));
@@ -64,6 +66,7 @@ function hasData(hourly: HourlyData): boolean {
 async function fetchJson(url: string, fetchImpl: typeof fetch, timeoutMs: number) {
   const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
   const json = (await res.json().catch(() => ({}))) as OpenMeteoResponse;
+  if (res.status === 429) throw new Error("Open-Meteo rate limit reached — try again later");
   if (!res.ok || json.error) {
     throw new Error(`Open-Meteo ${res.status}: ${json.reason ?? res.statusText}`);
   }
@@ -97,10 +100,23 @@ export async function fetchDayWeather(
   };
   let source = chooseSource(date, opts.today);
   try {
-    let json = await fetchJson(buildUrl(source, resort, date), fetchImpl, timeoutMs);
-    let hourly = parseHourly(json);
-    if (!hasData(hourly) && source === "archive") {
-      // Archive not filled in yet for this date: fall back to the forecast model's history.
+    let json: OpenMeteoResponse | null = null;
+    let hourly: HourlyData | null = null;
+    let archiveError: unknown = null;
+    if (source === "archive") {
+      try {
+        json = await fetchJson(buildUrl(source, resort, date), fetchImpl, timeoutMs);
+        hourly = parseHourly(json);
+      } catch (e) {
+        archiveError = e;
+      }
+    }
+    if (!hourly || !hasData(hourly)) {
+      // Archive empty for this date yet, or unavailable (e.g. rate-limited): the forecast
+      // API keeps ~3 months of past model data, so use that when the date is in range.
+      if (source === "archive" && daysBetween(date, opts.today) > FORECAST_PAST_DAYS) {
+        throw archiveError ?? new Error("No weather data available for that date");
+      }
       source = "forecast";
       json = await fetchJson(buildUrl(source, resort, date), fetchImpl, timeoutMs);
       hourly = parseHourly(json);
@@ -110,8 +126,8 @@ export async function fetchDayWeather(
       status: "ok",
       source,
       fetchedAt: new Date().toISOString(),
-      request: { ...request, timezone: json.timezone ?? "auto" },
-      elevationUsed: json.elevation,
+      request: { ...request, timezone: json?.timezone ?? "auto" },
+      elevationUsed: json?.elevation,
       hourly,
       summary: summarizeWeather(hourly, window),
     };

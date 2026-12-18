@@ -2,8 +2,12 @@ import type { SkiWindow, WeatherCapture } from "@/lib/types";
 import { pad2 } from "@/lib/dates";
 import { Stat, cx } from "./ui";
 
-const fmt = (n: number | null | undefined, unit = "", digits = 0) =>
-  n === null || n === undefined ? "–" : `${n.toFixed(digits)}${unit}`;
+const fmt = (n: number | null | undefined, unit = "", digits = 0) => {
+  if (n === null || n === undefined) return "–";
+  const s = n.toFixed(digits);
+  // Avoid "-0" / "-0.0" for values that round to zero.
+  return `${Number(s) === 0 ? s.replace("-", "") : s}${unit}`;
+};
 
 export function WeatherCard({
   weather,

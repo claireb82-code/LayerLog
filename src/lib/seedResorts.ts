@@ -9,8 +9,10 @@ export const SEED_RESORTS: (ResortInput & { id: string })[] = [
   {
     id: "klosters-parsenn",
     name: "Klosters Parsenn",
-    latitude: 46.85,
-    longitude: 9.88,
+    // Gotschnagrat summit per Open-Meteo geocoding (2,285 m; terrain model 2,267 m).
+    // The rough 46.85, 9.88 sits at ~1,450 m above Klosters Platz, i.e. the valley.
+    latitude: 46.859,
+    longitude: 9.848,
     elevationM: 2300,
     notes:
       "Gotschnagrat area. Range ~1,200 m (Klosters village) to 2,844 m (Weissfluhgipfel).",
@@ -18,6 +20,7 @@ export const SEED_RESORTS: (ResortInput & { id: string })[] = [
   {
     id: "klosters-madrisa",
     name: "Klosters Madrisa",
+    // Terrain model gives ~2,300 m here: on the Madrisa slopes, consistent with the ski area.
     latitude: 46.89,
     longitude: 9.93,
     elevationM: 2200,
