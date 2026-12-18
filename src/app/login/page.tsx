@@ -1,8 +1,11 @@
+import { redirect } from "next/navigation";
+import { authEnabled } from "@/lib/auth/session";
 import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Sign in · Layer Log" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  if (!authEnabled()) redirect("/log");
   const { next } = await searchParams;
   return (
     <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-sky-900 to-sky-700 px-4">

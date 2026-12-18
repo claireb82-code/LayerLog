@@ -12,9 +12,9 @@ actually did on the mountain, and predict layers from the forecast.
 - Open-Meteo for weather (archive API for past days, forecast API for recent
   and upcoming days), always called with the resort's `elevation`.
 - zod for input validation, Recharts for charts, Vitest for unit tests.
-- Auth: one shared passcode (`APP_PASSCODE`) → HMAC-signed session cookie
-  (`SESSION_SECRET`), checked in `src/proxy.ts` and again in every server
-  action / route handler.
+- Auth (optional): one shared passcode (`APP_PASSCODE`) → HMAC-signed session
+  cookie (`SESSION_SECRET`), checked in `src/proxy.ts` and again in every server
+  action / route handler. With no `APP_PASSCODE` set the app is open.
 
 ## Data model
 

@@ -14,6 +14,11 @@ function b64url(buf: ArrayBuffer): string {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/** The passcode is optional: with no APP_PASSCODE set, the app is open to anyone with the URL. */
+export function authEnabled(): boolean {
+  return Boolean(process.env.APP_PASSCODE);
+}
+
 export function sessionSecret(): string {
   const s = process.env.SESSION_SECRET || process.env.APP_PASSCODE;
   if (!s) throw new Error("APP_PASSCODE is not set");

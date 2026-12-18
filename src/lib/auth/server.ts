@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE, sessionSecret, verifySessionToken } from "./session";
+import { SESSION_COOKIE, authEnabled, sessionSecret, verifySessionToken } from "./session";
 
 export class UnauthorizedError extends Error {
   constructor() {
@@ -10,6 +10,7 @@ export class UnauthorizedError extends Error {
 }
 
 export async function isAuthenticated(): Promise<boolean> {
+  if (!authEnabled()) return true;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   return verifySessionToken(token, sessionSecret());
 }

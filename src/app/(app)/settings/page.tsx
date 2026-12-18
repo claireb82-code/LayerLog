@@ -1,5 +1,6 @@
 import { logoutAction } from "@/app/actions";
 import { Button, Card, LinkButton, PageHeader, buttonClass } from "@/components/ui";
+import { authEnabled } from "@/lib/auth/session";
 import { storageMode } from "@/lib/db/kv";
 import { getSettings, listEntries } from "@/lib/db/repo";
 import { CURRENT_SCHEMA_VERSION } from "@/lib/types";
@@ -32,9 +33,13 @@ export default async function SettingsPage() {
           <MigrateButton outdated={outdated} />
         </div>
       </Card>
-      <form action={logoutAction}>
-        <Button variant="ghost" type="submit">Sign out</Button>
-      </form>
+      {authEnabled() ? (
+        <form action={logoutAction}>
+          <Button variant="ghost" type="submit">Sign out</Button>
+        </form>
+      ) : (
+        <p className="text-xs text-slate-500">No passcode set — anyone with this link can use the app. Set APP_PASSCODE in Vercel to lock it.</p>
+      )}
     </div>
   );
 }

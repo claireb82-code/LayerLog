@@ -20,8 +20,8 @@ Next.js 16 (App Router) · TypeScript · Tailwind v4 · Upstash Redis · Open-Me
 
 | Variable | Required | What it is |
 | --- | --- | --- |
-| `APP_PASSCODE` | yes | The shared passcode for the sign-in screen. |
-| `SESSION_SECRET` | recommended | Random string used to sign the session cookie (e.g. `openssl rand -base64 32`). Falls back to `APP_PASSCODE`. Changing it signs everyone out. |
+| `APP_PASSCODE` | no | Shared passcode for a sign-in screen. **Leave unset for an open app**: anyone with the URL can view, edit and delete entries. Set it any time to lock the app. |
+| `SESSION_SECRET` | with a passcode | Random string used to sign the session cookie (e.g. `openssl rand -base64 32`). Falls back to `APP_PASSCODE`. Changing it signs everyone out. |
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | yes in production | Upstash Redis REST credentials. Added automatically when you connect Upstash through the Vercel Marketplace. `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` also work. |
 | `APP_TIMEZONE` | no | Timezone that decides what "today" is. Default `Europe/Zurich`. |
 | `LAYERLOG_FILE_STORE` | no | Path of a JSON file to use instead of Redis. Without Redis credentials, local dev uses `.data/dev-db.json` automatically. |
@@ -33,14 +33,14 @@ npm install
 ```
 
 ```bash
-cp .env.example .env.local   # then set APP_PASSCODE (and Upstash vars if you want to use Redis locally)
+cp .env.example .env.local   # optionally set APP_PASSCODE, and Upstash vars to use Redis locally
 ```
 
 ```bash
 npm run dev
 ```
 
-Open <http://localhost:3000> and sign in with your passcode. Without Upstash
+Open <http://localhost:3000> (sign in if you set a passcode). Without Upstash
 credentials the app stores data in `.data/dev-db.json`.
 
 ### Demo data
@@ -78,7 +78,7 @@ client (mocked), warmth scores, validation, migrations, session tokens and CSV e
 2. In the Vercel project, go to **Storage → Marketplace → Upstash → Redis**, create a
    database and connect it to the project. This adds `KV_REST_API_URL` and
    `KV_REST_API_TOKEN` to all environments.
-3. In **Settings → Environment Variables** add `APP_PASSCODE` and `SESSION_SECRET`.
+3. Optional: to lock the app, add `APP_PASSCODE` and `SESSION_SECRET` in **Settings → Environment Variables**.
 4. Deploy. On first load the two Klosters resorts are created automatically.
 5. On your phone, open the site and use *Add to Home Screen* — it runs full-screen.
 
