@@ -37,13 +37,17 @@ export function LinkButton({ variant = "primary", className, ...p }: ComponentPr
   return <Link className={buttonClass(variant, className)} {...p} />;
 }
 
-/** Diverging palette, cold → warm. Also used by the charts. */
+/**
+ * Diverging palette, cold (blue) → neutral gray → warm (red). Also used by the charts.
+ * Checked with the dataviz validator: CVD/normal separation pass; the two light steps sit
+ * under 3:1 on white, so charts always ship a legend, a 2px surface ring and a table view.
+ */
 export const COMFORT_COLOR: Record<Comfort, string> = {
   much_too_cold: "#1d4ed8",
   slightly_cold: "#60a5fa",
-  just_right: "#059669",
-  slightly_warm: "#f59e0b",
-  much_too_warm: "#dc2626",
+  just_right: "#737373",
+  slightly_warm: "#f87171",
+  much_too_warm: "#b91c1c",
 };
 
 export function ComfortBadge({ comfort }: { comfort: Comfort }) {

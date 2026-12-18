@@ -87,3 +87,17 @@ describe("session tokens", () => {
     expect(await passcodeMatches("powde", "powder")).toBe(false);
   });
 });
+
+import { entriesToCsv } from "../export";
+
+describe("CSV export", () => {
+  it("writes a header plus one escaped row per entry", () => {
+    const [e] = demoEntries([{ id: "r", name: "Parsenn, Klosters", latitude: 0, longitude: 0, elevationM: 2300 }], 1, 9);
+    const csv = entriesToCsv([{ ...e, wouldChange: 'said "warmer"\nnext', phaseNotes: { start: "=cmd" } }]);
+    const lines = csv.split("\r\n");
+    expect(lines[0].startsWith("id,date,activity,resort")).toBe(true);
+    expect(csv).toContain('"Parsenn, Klosters"');
+    expect(csv).toContain('"said ""warmer""\nnext"');
+    expect(csv).toContain("'=cmd");
+  });
+});

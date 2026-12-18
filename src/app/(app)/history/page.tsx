@@ -60,6 +60,8 @@ function groupByMonth(entries: LogEntry[]) {
   return [...m.entries()];
 }
 
+const round0 = (n: number | null) => (n === null ? "–" : String(Math.round(n) || 0));
+
 const monthLabel = (ym: string) => formatDate(`${ym}-01`, { month: "long", year: "numeric" });
 
 function Timeline({ entries }: { entries: LogEntry[] }) {
@@ -86,7 +88,7 @@ function Timeline({ entries }: { entries: LogEntry[] }) {
                       <ComfortBadge comfort={e.comfort} />
                       {e.weather.summary ? (
                         <span className="tabular-nums">
-                          feels {e.weather.summary.apparentAvg?.toFixed(0)}° · wind {e.weather.summary.windMax?.toFixed(0)} km/h
+                          feels {round0(e.weather.summary.apparentAvg)}° · wind {round0(e.weather.summary.windMax)} km/h
                         </span>
                       ) : (
                         <span className="text-amber-700">weather missing</span>

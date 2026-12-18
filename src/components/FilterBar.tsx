@@ -20,14 +20,14 @@ export function FilterBar({ filters }: { filters: FilterDef[] }) {
     router.replace(`${pathname}?${p}`, { scroll: false });
   };
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
       {filters.map((f) => (
         <select
           key={f.name}
           aria-label={f.label}
           value={params.get(f.name) ?? ""}
           onChange={(e) => set(f.name, e.target.value)}
-          className="min-w-0 flex-1 py-1.5 text-sm"
+          className="min-w-0 px-2 py-1.5 text-sm"
         >
           {f.options.map((o) => (
             <option key={o.value} value={o.value}>
