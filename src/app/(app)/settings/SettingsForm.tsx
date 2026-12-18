@@ -49,7 +49,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
         <div className="grid grid-cols-3 gap-3">
           {WARMTHS.map((w) => (
             <label key={w} className="flex flex-col gap-1 capitalize">
-              {w} ×
+              {w} item ×
               <input name={`mult.${w}`} type="number" step="0.1" min={0} max={5} inputMode="decimal" defaultValue={settings.warmthMultiplier[w]} />
             </label>
           ))}

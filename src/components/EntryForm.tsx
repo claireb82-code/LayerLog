@@ -260,6 +260,10 @@ export function EntryForm({ resorts, settings, history, today, lastEntry, entry 
             </button>
           )}
         </div>
+        <p className="text-xs text-slate-500">
+          For each item, pick how warm it is: <b>Light</b>, <b>Medium</b> or <b>Heavy</b> for that kind of layer
+          (e.g. a thin merino base is Light, an expedition-weight one is Heavy). This feeds the warmth score.
+        </p>
         {SLOTS.map((slot) => (
           <SlotEditor
             key={slot}
@@ -361,10 +365,10 @@ function SlotEditor({
       </datalist>
       <div className="space-y-2">
         {rows.map((row, i) => (
-          <div key={i} className="flex items-center gap-2">
+          <div key={i} className="flex flex-wrap items-center gap-2">
             <input
               aria-label={`${SLOT_LABEL[slot]} item ${i + 1}`}
-              className="min-w-0 flex-1"
+              className="min-w-0 basis-full sm:basis-0 sm:flex-1"
               list={listId}
               placeholder={SLOT_HINT[slot]}
               value={row.item}
@@ -375,18 +379,17 @@ function SlotEditor({
                 onChange((r) => r.map((x, j) => (j === i ? { item: v, warmth: known?.warmth ?? x.warmth } : x)));
               }}
             />
-            <div className="flex rounded-lg bg-slate-100 p-0.5" role="radiogroup" aria-label="Warmth">
+            <div className="flex flex-1 rounded-lg bg-slate-100 p-0.5 sm:flex-none" role="radiogroup" aria-label={`Warmth of ${SLOT_LABEL[slot].toLowerCase()} item ${i + 1}`}>
               {WARMTHS.map((w) => (
                 <button
                   key={w}
                   type="button"
                   role="radio"
                   aria-checked={row.warmth === w}
-                  title={w}
                   onClick={() => onChange((r) => r.map((x, j) => (j === i ? { ...x, warmth: w } : x)))}
-                  className={cx("h-9 w-8 rounded-md text-xs font-bold uppercase", row.warmth === w ? "bg-white text-sky-900 shadow" : "text-slate-500")}
+                  className={cx("h-9 flex-1 rounded-md px-3 text-xs font-semibold capitalize", row.warmth === w ? "bg-white text-sky-900 shadow" : "text-slate-500")}
                 >
-                  {w[0]}
+                  {w}
                 </button>
               ))}
             </div>
